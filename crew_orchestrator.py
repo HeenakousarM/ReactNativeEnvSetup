@@ -250,7 +250,8 @@ class CrewOrchestrator:
         context = {
             "task_id": "env_validation",
             "setup_request": setup_request.dict(),
-            "system_info": self.results["os_detection"].result
+            "system_info": self.results["os_detection"].result.get("system_info", {}),
+            "setup_method": setup_request.setup_method.value
         }
         
         result = self.agents["env_validation"].execute(context)
@@ -259,7 +260,7 @@ class CrewOrchestrator:
         if not result.success:
             raise Exception(f"Environment validation failed: {result.error}")
         
-        self.console.print("[green]✓ Environment validated[/green]")
+        self.console.print("[green]✓ Environment validated and tools installed[/green]")
     
     async def _execute_rn_cli_setup(self, setup_request: SetupRequest):
         """Execute React Native CLI setup step"""
@@ -268,7 +269,7 @@ class CrewOrchestrator:
         context = {
             "task_id": "rn_cli_setup",
             "setup_request": setup_request.dict(),
-            "system_info": self.results["os_detection"].result,
+            "system_info": self.results["os_detection"].result.get("system_info", {}),
             "env_validation": self.results["env_validation"].result
         }
         
@@ -287,7 +288,7 @@ class CrewOrchestrator:
         context = {
             "task_id": "expo_setup",
             "setup_request": setup_request.dict(),
-            "system_info": self.results["os_detection"].result,
+            "system_info": self.results["os_detection"].result.get("system_info", {}),
             "env_validation": self.results["env_validation"].result
         }
         

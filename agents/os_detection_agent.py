@@ -4,6 +4,7 @@ OS Detection and Validation Agent for React Native Environment Setup
 import platform
 import subprocess
 import os
+import time
 from typing import Dict, Any, List
 from .base_agent import BaseAgent
 from models import AgentResult, SystemInfo, OperatingSystem, SetupRequest

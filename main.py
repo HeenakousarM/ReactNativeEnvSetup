@@ -62,6 +62,94 @@ def setup(
         sys.exit(1)
 
 @app.command()
+def interactive():
+    """Interactive React Native environment setup with guided configuration"""
+    try:
+        # Validate configuration
+        Config.validate_config()
+        
+        console.print("\n[bold blue]🚀 React Native Environment Setup - Interactive Mode[/bold blue]")
+        console.print("=" * 60)
+        
+        # Get operating system
+        console.print("\n[bold cyan]Step 1: Operating System Detection[/bold cyan]")
+        os_choice = Prompt.ask(
+            "Select your operating system",
+            choices=["mac", "windows", "linux"],
+            default="mac"
+        )
+        
+        # Get setup method
+        console.print("\n[bold cyan]Step 2: Choose Setup Method[/bold cyan]")
+        console.print("Choose your React Native development approach:")
+        console.print("• [green]expo[/green] - Managed workflow (easier, faster setup)")
+        console.print("• [blue]cli[/blue] - Native development (full control, more complex)")
+        
+        method_choice = Prompt.ask(
+            "Select setup method",
+            choices=["expo", "cli"],
+            default="expo"
+        )
+        
+        # Get project name
+        console.print("\n[bold cyan]Step 3: Project Configuration[/bold cyan]")
+        project_name = Prompt.ask(
+            "Enter your project name",
+            default="MyReactNativeApp"
+        )
+        
+        # Get target directory
+        target_dir = Prompt.ask(
+            "Enter target directory (press Enter for current directory)",
+            default="."
+        )
+        
+        # Get auto-install preference
+        console.print("\n[bold cyan]Step 4: Installation Preferences[/bold cyan]")
+        auto_install = Confirm.ask(
+            "Auto-install missing dependencies?",
+            default=True
+        )
+        
+        # Get verbose mode
+        verbose = Confirm.ask(
+            "Enable verbose output?",
+            default=False
+        )
+        
+        # Create setup request
+        setup_request = SetupRequest(
+            operating_system=OperatingSystem(os_choice.lower()),
+            setup_method=SetupMethod(method_choice.lower()),
+            project_name=project_name,
+            target_directory=target_dir,
+            auto_install=auto_install,
+            verbose=verbose
+        )
+        
+        # Display setup information
+        display_setup_info(setup_request)
+        
+        # Confirm setup
+        if not Confirm.ask("\nDo you want to proceed with the setup?"):
+            console.print("[yellow]Setup cancelled by user[/yellow]")
+            return
+        
+        # Initialize orchestrator
+        orchestrator = CrewOrchestrator()
+        
+        # Execute setup
+        console.print("\n[bold blue]Starting React Native Environment Setup...[/bold blue]")
+        result = asyncio.run(orchestrator.execute_setup(setup_request))
+        
+        # Display results
+        display_setup_results(result)
+        
+    except Exception as e:
+        console.print(f"[red]Error: {str(e)}[/red]")
+        sys.exit(1)
+
+@app.command()
 def check():
     """Check current environment status"""
     try:

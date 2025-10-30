@@ -97,7 +97,7 @@ class ExpoSetupAgent(BaseAgent):
         }
     
     def create_expo_project(self, setup_request: Dict[str, Any]) -> Dict[str, Any]:
-        """Create a new Expo project"""
+        """Create a new Expo project using official commands"""
         project_name = setup_request.get("project_name", "MyExpoApp")
         target_directory = setup_request.get("target_directory", os.getcwd())
         
@@ -106,34 +106,123 @@ class ExpoSetupAgent(BaseAgent):
         # Create project directory
         project_path = os.path.join(target_directory, project_name)
         
-        if os.path.exists(project_path):
-            self.log(f"Project directory already exists: {project_path}", "WARNING")
+        if os.path.exists(project_path) and os.listdir(project_path):
+            self.log(f"❌ Project directory '{project_path}' already exists and is not empty.")
             return {
                 "success": False,
                 "project_path": project_path,
                 "error": "Project directory already exists"
             }
         
-        # Create Expo project
-        create_command = f"npx create-expo-app {project_name}"
-        if target_directory != os.getcwd():
-            create_command = f"cd {target_directory} && {create_command}"
+        # Pre-flight checks and optimizations
+        self.log("🔧 Running pre-flight checks...")
         
-        create_result = self.run_command(create_command)
+        # Clear npm cache
+        self.log("Clearing npm cache...")
+        cache_result = self.run_command("npm cache clean --force", timeout=30)
+        if cache_result["success"]:
+            self.log("✅ npm cache cleared")
+        else:
+            self.log("⚠️ npm cache clear failed, continuing...")
         
-        if create_result["success"]:
-            self.log(f"Expo project created successfully at: {project_path}")
+        # Check npm registry
+        self.log("Checking npm registry...")
+        registry_result = self.run_command("npm config get registry", timeout=10)
+        if registry_result["success"]:
+            self.log(f"npm registry: {registry_result['stdout'].strip()}")
+        
+        # Method 1: Using create-expo-app with optimizations
+        self.log("🚀 Method 1: Using create-expo-app with optimizations...")
+        create_command1 = f"cd '{target_directory}' && npm_config_cache_min=3600 npx create-expo-app@latest {project_name} --yes"
+        
+        self.log(f"Running: {create_command1}")
+        create_result1 = self.run_command(create_command1, timeout=120)  # 2 minutes
+        
+        if create_result1["success"] and os.path.exists(project_path):
+            self.log(f"✅ Project created successfully using create-expo-app!")
             return {
                 "success": True,
                 "project_path": project_path,
-                "project_name": project_name
+                "project_name": project_name,
+                "method": "create-expo-app"
             }
         else:
+            self.log(f"❌ Method 1 failed: {create_result1.get('stderr', 'Unknown error')}")
+        
+        # Method 2: Using create-expo-app with blank template and optimizations
+        self.log("🚀 Method 2: Using create-expo-app with blank template...")
+        create_command2 = f"cd '{target_directory}' && npm_config_cache_min=3600 npx create-expo-app@latest {project_name} --template blank --yes"
+        
+        self.log(f"Running: {create_command2}")
+        create_result2 = self.run_command(create_command2, timeout=120)  # 2 minutes
+        
+        if create_result2["success"] and os.path.exists(project_path):
+            self.log(f"✅ Project created successfully with blank template!")
             return {
-                "success": False,
+                "success": True,
                 "project_path": project_path,
-                "error": create_result["stderr"]
+                "project_name": project_name,
+                "method": "create-expo-app-blank"
             }
+        else:
+            self.log(f"❌ Method 2 failed: {create_result2.get('stderr', 'Unknown error')}")
+        
+        # Method 3: Using create-expo-app with tabs template and optimizations
+        self.log("🚀 Method 3: Using create-expo-app with tabs template...")
+        create_command3 = f"cd '{target_directory}' && npm_config_cache_min=3600 npx create-expo-app@latest {project_name} --template tabs --yes"
+        
+        self.log(f"Running: {create_command3}")
+        create_result3 = self.run_command(create_command3, timeout=120)  # 2 minutes
+        
+        if create_result3["success"] and os.path.exists(project_path):
+            self.log(f"✅ Project created successfully with tabs template!")
+            return {
+                "success": True,
+                "project_path": project_path,
+                "project_name": project_name,
+                "method": "create-expo-app-tabs"
+            }
+        else:
+            self.log(f"❌ Method 3 failed: {create_result3.get('stderr', 'Unknown error')}")
+        
+        # Method 4: Try with different npm registry
+        self.log("🚀 Method 4: Trying with different npm registry...")
+        create_command4 = f"cd '{target_directory}' && npm config set registry https://registry.npmjs.org/ && npx create-expo-app@latest {project_name} --yes"
+        
+        self.log(f"Running: {create_command4}")
+        create_result4 = self.run_command(create_command4, timeout=120)  # 2 minutes
+        
+        if create_result4["success"] and os.path.exists(project_path):
+            self.log(f"✅ Project created successfully with different registry!")
+            return {
+                "success": True,
+                "project_path": project_path,
+                "project_name": project_name,
+                "method": "create-expo-app-registry"
+            }
+        else:
+            self.log(f"❌ Method 4 failed: {create_result4.get('stderr', 'Unknown error')}")
+        
+        # All official methods failed
+        self.log("❌ All official Expo commands failed!")
+        self.log("❌ This project ONLY uses official Expo commands from React Native docs.")
+        self.log("❌ Please check your environment and try again.")
+        self.log("❌ Common issues:")
+        self.log("   - Check internet connection")
+        self.log("   - Ensure Node.js and npm are properly installed")
+        self.log("   - Try running manually: npx create-expo-app@latest ProjectName")
+        self.log("   - Check if there are any permission issues")
+        self.log("   - Ensure you have enough disk space")
+        self.log("   - Try: npm cache clean --force")
+        self.log("   - Try: npm config set registry https://registry.npmjs.org/")
+        self.log("   - Reference: https://reactnative.dev/docs/environment-setup#start-a-new-react-native-project-with-expo")
+        
+        return {
+            "success": False,
+            "project_path": project_path,
+            "project_name": project_name,
+            "error": "All official Expo commands failed. Please check your environment and try again."
+        }
     
     def install_dependencies(self, project_path: str) -> Dict[str, Any]:
         """Install project dependencies"""

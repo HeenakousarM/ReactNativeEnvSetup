@@ -42,17 +42,39 @@ class BaseAgent(ABC):
         timestamp = time.strftime("%H:%M:%S")
         self.console.print(f"[{timestamp}] [{level}] {self.name}: {message}")
     
-    def run_command(self, command: str, capture_output: bool = True) -> Dict[str, Any]:
+    def run_command(self, command: str, capture_output: bool = True, timeout: int = None) -> Dict[str, Any]:
         """Run a system command and return results"""
         try:
             self.log(f"Running command: {command}")
-            result = subprocess.run(
-                command,
-                shell=True,
-                capture_output=capture_output,
-                text=True,
-                timeout=300  # 5 minute timeout
-            )
+            
+            # For React Native commands, use 30-second timeout
+            if "react-native" in command or ("npx" in command and "react-native" in command):
+                self.log("Running React Native command with 30-second timeout")
+                result = subprocess.run(
+                    command,
+                    shell=True,
+                    capture_output=capture_output,
+                    text=True,
+                    timeout=30  # 30 second timeout for React Native commands
+                )
+            # For Expo commands, use 60-second timeout (as per official docs)
+            elif "expo" in command or ("npx" in command and "expo" in command):
+                self.log("Running Expo command with 60-second timeout")
+                result = subprocess.run(
+                    command,
+                    shell=True,
+                    capture_output=capture_output,
+                    text=True,
+                    timeout=60  # 60 second timeout for Expo commands
+                )
+            else:
+                result = subprocess.run(
+                    command,
+                    shell=True,
+                    capture_output=capture_output,
+                    text=True,
+                    timeout=timeout or 300  # 5 minute timeout for other commands
+                )
             
             return {
                 "success": result.returncode == 0,
